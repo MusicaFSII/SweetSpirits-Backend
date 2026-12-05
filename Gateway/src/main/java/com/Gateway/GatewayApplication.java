@@ -1,13 +1,12 @@
-package com.OffBeatGateway;
+package com.Gateway;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class OffBeatGatewayApplication {
+public class GatewayApplication {
 
 	public static void main(String[] args) {
-		SpringApplication.run(OffBeatGatewayApplication.class, args);
+		SpringApplication.run(GatewayApplication.class, args);
 	}
-
 }

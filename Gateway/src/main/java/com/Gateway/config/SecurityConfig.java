@@ -1,4 +1,4 @@
-package com.OffBeatGateway.config;
+package com.Gateway.config;
 
 import java.util.Base64;
 
