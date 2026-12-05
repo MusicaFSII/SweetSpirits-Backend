@@ -117,3 +117,9 @@ npm run dev
 ```
 
 Por defecto se abre en `http://localhost:5173` (o la URL que indique la consola).
+
+# 2. Credenciales de prueba (ambiente de integración)
+- Código de comercio: 597055555532
+- API Key: ya viene incluida en el SDK como IntegrationApiKeys.WEBPAY
+- Tarjeta de prueba VISA: 4051 8856 0044 6623, CVV 123, cualquier fecha futura
+- En el login de prueba: RUT 11.111.111-1, clave 123

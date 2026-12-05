@@ -93,7 +93,12 @@ public class SecurityConfig {
 
                 //PERMISOS DE COMPRAS
 
-                .pathMatchers(HttpMethod.POST, "/api/v1/compras")
+                //Transbank devuelve al usuario aqui desde Webpay, sin JWT: debe ser publico
+                .pathMatchers("/api/v1/compras/webpay/confirmar")
+                    .permitAll()
+
+                //iniciar el pago con Webpay
+                .pathMatchers(HttpMethod.POST, "/api/v1/compras/webpay/iniciar")
                     .hasAnyRole("admin", "vendedor", "cliente")
 
                 .pathMatchers(HttpMethod.GET, "/api/v1/compras/mis-compras")
