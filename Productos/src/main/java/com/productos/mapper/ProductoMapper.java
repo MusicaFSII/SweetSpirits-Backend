@@ -14,7 +14,6 @@ public class ProductoMapper {
 
     private final CategoriaRepository categoriaRepository;
 
-
     public ProductoMapper(CategoriaRepository categoriaRepository) {
         this.categoriaRepository = categoriaRepository;
     }
@@ -41,6 +40,10 @@ public class ProductoMapper {
     } 
 
     public ProductoDTO toDTO(Producto p) {
+        return toDTO(p, 0.0, 0L);
+    }
+
+    public ProductoDTO toDTO(Producto p, Double promedio, Long total) {
         if (p == null) {
             return null;
         }
@@ -68,6 +71,8 @@ public class ProductoMapper {
         dto.setPorcOferta(p.getPorcOferta());
         dto.setCodigoCategoria(p.getCategoria().getCodigoCategoria());
         dto.setNombreCategoria(p.getCategoria().getNombreCategoria());
+        dto.setPromedioCalificacion(promedio != null ? promedio : 0.0);
+        dto.setTotalResenas(total != null ? total : 0L);
         return dto;
     }
 

@@ -19,6 +19,8 @@ public interface ProductoRepository extends JpaRepository<Producto, Integer>{
     @EntityGraph(attributePaths = "categoria")
     List<Producto> findAll();
 
+    boolean existsByCodigo(String codigo);
+
     /*Filtrar productos por código */
     Producto findByCodigo(String codigo);
     Producto deleteByCodigo(String codigo);
@@ -42,5 +44,4 @@ public interface ProductoRepository extends JpaRepository<Producto, Integer>{
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE Producto p SET p.stock = p.stock + :cant WHERE p.codigo = :codigo")
     int reponerStock(@Param("codigo") String codigo, @Param("cant") int cant);
- 
 }

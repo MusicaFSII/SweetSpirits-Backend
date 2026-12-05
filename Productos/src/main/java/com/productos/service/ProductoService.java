@@ -2,22 +2,25 @@ package com.productos.service;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.productos.dto.ItemStockDTO;
 import com.productos.dto.ProdAgregarDTO;
 import com.productos.dto.ProductoCreateDTO;
 import com.productos.dto.ProductoDTO;
 import com.productos.dto.ProductoUpdateDTO;
+import com.productos.dto.ResumenResena;
 import com.productos.exception.ResourceNotFoundException;
+import com.productos.exception.StockInsuficienteException;
 import com.productos.mapper.ProductoMapper;
 import com.productos.model.Producto;
 import com.productos.repository.ProductoRepository;
-import com.productos.dto.ItemStockDTO;
-import com.productos.exception.StockInsuficienteException;
+import com.productos.repository.ResenaRepository;
 
 @Service 
 public class ProductoService {
@@ -31,6 +34,9 @@ public class ProductoService {
     @Autowired
     private FileStorageService storage;
 
+    @Autowired
+    private ResenaRepository resenaRepo;
+
     public ProductoService(ProductoRepository productoRepo,
                            ProductoMapper productoMapper,
                            FileStorageService storage) {
@@ -39,12 +45,42 @@ public class ProductoService {
         this.storage = storage;
     }
 
+    /*##-------------------------------AUXILIARES PARA CALIFICACIONES-------------------------------##*/
+
+    /*Redondea a 1 decimal (3.666 -> 3.7) */
+    private double redondear(Double v) {
+        return v == null ? 0.0 : Math.round(v * 10.0) / 10.0;
+    }
+
+    /*Resumen de todos los productos en una sola consulta (código -> promedio y total) */
+    private Map<String, ResumenResena> resumenes() {
+        return resenaRepo.resumenPorProducto().stream()
+            .collect(Collectors.toMap(ResumenResena::getProductoCodigo, r -> r));
+    }
+
+    /*Convierte usando el resumen ya cargado (para listas) */
+    private ProductoDTO aDTO(Producto p, Map<String, ResumenResena> resumenes) {
+        ResumenResena r = resumenes.get(p.getCodigo());
+        return r == null
+            ? productoMapper.toDTO(p)
+            : productoMapper.toDTO(p, redondear(r.getPromedio()), r.getTotal());
+    }
+
+    /*Convierte consultando el resumen de un solo producto */
+    private ProductoDTO aDTO(Producto p) {
+        ResumenResena r = resenaRepo.resumenDeProducto(p.getCodigo());
+        return r == null || r.getTotal() == null || r.getTotal() == 0
+            ? productoMapper.toDTO(p)
+            : productoMapper.toDTO(p, redondear(r.getPromedio()), r.getTotal());
+    }
+
     /*##-------------------------------METODOS PARA OBTENER PRODUCTOS (GET)-------------------------------##*/
 
     /*------------Método para obtener todos los productos------------*/
     @Transactional(readOnly = true)
     public List<ProductoDTO> obtenerProductos(){
-        return productoRepo.findAll().stream().map(productoMapper::toDTO).toList();
+        Map<String, ResumenResena> res = resumenes();
+        return productoRepo.findAll().stream().map(p -> aDTO(p, res)).toList();
     }
 
     /*------------Método para obtener productos por el código------------*/
@@ -54,7 +90,7 @@ public class ProductoService {
         if (producto == null) {
             throw new ResourceNotFoundException("No existe el producto " + codigo);
         }
-        return productoMapper.toDTO(productoRepo.findByCodigo(codigo));
+        return aDTO(producto);
     }
 
     /*------------Método para obtener productos por id de categoría------------*/
@@ -63,8 +99,10 @@ public class ProductoService {
     }
 
     /*------------Método para obtener productos que tiene ofertas activas------------*/
+    @Transactional(readOnly = true)
     public List<ProductoDTO> obtenerProductosOfertas(){
-        return productoRepo.findProductosOfertas().stream().map(productoMapper::toDTO).toList();
+        Map<String, ResumenResena> res = resumenes();
+        return productoRepo.findProductosOfertas().stream().map(p -> aDTO(p, res)).toList();
     }
 
 
@@ -111,7 +149,7 @@ public class ProductoService {
             storage.eliminar(anterior);
         }
 
-        return productoMapper.toDTO(productoRepo.save(existing));
+        return aDTO(productoRepo.save(existing));
     }
 
     /*------------Método para descontar stock al comprar------------*/
@@ -136,16 +174,17 @@ public class ProductoService {
             productoRepo.reponerStock(item.getCodigo(), item.getCantidad());
         }
     }
+
     /*##-------------------------------METODOS PARA ELIMINAR PRODUCTOS (DELETE)-------------------------------##*/
 
     /*------------Método para eliminar productos------------*/
-
-    @Transactional 
+    @Transactional
     public void eliminarProducto(String codigo) {
         Producto existing = productoRepo.findByCodigo(codigo);
         if (existing == null) {
             throw new ResourceNotFoundException("No existe el producto " + codigo);
         }
+        resenaRepo.deleteByProductoCodigo(codigo);
         productoRepo.delete(existing);
     }
 }

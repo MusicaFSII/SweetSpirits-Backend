@@ -20,4 +20,6 @@ public class ProductoDTO {
     private Integer porcOferta;
     private String codigoCategoria;
     private String nombreCategoria;
+    private Double promedioCalificacion;
+    private Long totalResenas;
 }
